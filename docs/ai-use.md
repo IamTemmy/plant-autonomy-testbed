@@ -57,3 +57,9 @@ auditable.
 I treat AI as a design and implementation partner used under human direction,
 review, and accountability — not as a substitute for my own engineering judgment
 or the physical, real-world work the project depends on.
+
+## Update — December 2026: agent-run close-out
+
+The workflow above describes how the project was built (May–September 2026). The close-out (DL-208) worked differently. An AI agent ran the commands itself: it pulled and analysed the run's data, generated the dataset and figures, wrote the postmortem draft, and committed and pushed each change directly to the repository, with my permission. I set the direction and the assumptions (closing at v1.0, what data to publish), supplied what only I knew, and remain responsible for what's here.
+
+The rules agents follow in this repository are in [`AGENTS.md`](../AGENTS.md). In short: hardware actions and anything that loses data still need my explicit approval.
