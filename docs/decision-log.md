@@ -227,6 +227,7 @@ The README and code describe *what* and *how*. This file documents *why*.
 | [DL-205](#dl-205) | 2026-09-03 | **Fix "dark" captures coming back lit — stale camera frame buffer.** Every grow-light-OFF capture showed the light ON despite correct scheduling, a corrected clock, and the enforcer verifiably holding the light off (15:58 OFF -> 16:04 ON, capture at 16:00). An on-demand test settled it: light physically OFF (watched by eye, Shelly `was_on:true`->off), capture fired, image still lit -> the node was returning a **stale buffered frame** from before the light went off. Cause: `camera.cpp` used `grab_mode = CAMERA_GRAB_WHEN_EMPTY` with `fb_count=2`, so `esp_camera_fb_get()` handed back a queued pre-light-off frame; `camera_capture()` did a single grab with no flush. Fix: `grab_mode = CAMERA_GRAB_LATEST` + `camera_capture()` now drains the queued buffers (grab+return fb_count times, 120ms between so AE/AGC re-adapts to the dark scene) before grabbing the fresh frame it returns. Framebuffer discipline preserved (no leak). Explains the whole "dark frames look lit" saga; timezone (DL earlier today) was a separate real bug. Camera-node reflash; braces/parens balanced, only camera.cpp changed | Active |
 | [DL-206](#dl-206) | 2026-09-03 | **Purge corrupted/test camera rows from plant.db (data hygiene for calibration).** After DL-205 fixed the stale-buffer bug, removed the data it had polluted so the eventual dark-frame calibration/ML set is clean: deleted 44 rows + their JPEGs -- all 33 `dark` rows (Aug 27-Sep 3, every one a pre-fix stale-buffer LIT frame mislabelled dark), the 2 manual `darktest`/`darktest2` test rows, and 9 `fallback` rows (node self-timer, uncontrolled lighting, never metric-valid). **Kept** the 126 `lit` time-lapse rows and the 948 empty-context rows (the Jun 22-Aug 25 pre-tagging growth baseline -- valuable history, and their empty context cleanly excludes them from any dark-frame filter). Live-DB op (no repo change): SELECT-confirmed 44 before deleting, removed image files first then rows, `changes()`=44, after-state = only `lit`(126) + empty(948). Net effect: `context='dark'` now contains only genuinely-dark frames captured from the DL-205 fix onward | Active |
 | [DL-207](#dl-207) | 2026-09-03 | **README currency pass for the vision phase + watering changes.** Brought the top-level README in line with the system as built (docs only). Updated: the "Next" roadmap row (the glare-free dark-window capture pipeline is built + hardware-validated; what remains is greenness-metric calibration on those frames + adaptive lighting); the autonomous-watering bullet (60->80% band with the DL-203 rationale, DL range 104->204); the grow-light bullet (notes the five enforcer-held dark measurement windows, DL-199); the repo layout (hub range 01…11 -> 01…13-capture-scheduler + capture orchestrator in the description); and the push-alerting bullet (adds the 9pm end-of-day summary with net soil-moisture change, DL-202). Deliberately framed the capture *architecture* as done and the *calibration/analysis* as next -- accurate, since the clean pipeline is one day old and multi-day collection hasn't run yet. Left Phase 4 row as-is (accurate for the original camera bring-up). No terminology regressions | Active |
+| [DL-208](#dl-208) | 2026-12-26 | **Project close-out (v1.0).** First basil run concluded and the plant given away. Telemetry analysis traced the decline to a saturated root zone (probe past the 1700 "true saturation" anchor for 10+ days) overlapping a 15-17 C cold spell, then 9 days with watering paused after the controller rebooted into maintenance; roots never inspected, so inferred. Added curated dataset (`data/`), analysis scripts, result figures and `docs/postmortem.md`; stripped GPS EXIF from docs photos; README moved to Concluded | Active |
 
 ---
 
@@ -4937,7 +4938,7 @@ Start publishes `start` to `plant/cmd/dose` via `send_dose_cmd`; the firmware th
 <a id="dl-203"></a>
 ### DL-203 — Raise the watering band 20-40% -> 60-80%
 
-**Date:** 2026-09-02 · **Status:** Active — firmware (thresholds). **Awaiting reflash of the WROVER.**
+**Date:** 2026-09-02 · **Status:** Active — firmware (thresholds). **Awaiting reflash of the WROVER.** Flashed — confirmed running (build `6f459c3`), see DL-208.
 
 **Why.** The plant was chronically under-watered. Two weeks of `sensor_readings` told a clear story: a watering on Aug 20 took soil to ~71%, then a remarkably linear ~2.5%/day dry-down over **13 straight days** with no re-watering — 68.7 -> 63 -> 58 -> ... -> 34 -> **28.7% today** — because it never fell to the old 20% `TRIGGER_PCT` floor. Physical inspection confirmed water stress: browning leaf edges, dried leaves, and curled-but-green leaves (a water-need sign). The old band was simply too dry for this plant at its current size.
 
@@ -4958,7 +4959,7 @@ Start publishes `start` to `plant/cmd/dose` via `send_dose_cmd`; the firmware th
 <a id="dl-204"></a>
 ### DL-204 — Fix premature watering fault on drought recovery (ABSORB_RISE_PCT 7->2)
 
-**Date:** 2026-09-03 · **Status:** Active — firmware (one threshold + tests). **Awaiting reflash of the WROVER.**
+**Date:** 2026-09-03 · **Status:** Active — firmware (one threshold + tests). **Awaiting reflash of the WROVER.** Flashed — confirmed running (build `6f459c3`), see DL-208.
 
 **Symptom.** After DL-203 raised the band to 60/80, the first watering of the drought-stressed plant faulted after a single 100mL dose. Telemetry at the fault: `dose_count 1`, `session_ml 100`, `moist_ema 30.7`, state `stopped` — i.e. it dosed once, moisture rose ~28->31 (~3%), and it gave up instead of supplementing toward 80%.
 
@@ -5033,6 +5034,39 @@ Start publishes `start` to `plant/cmd/dose` via `send_dose_cmd`; the firmware th
 **Deliberately not done.** Left the Phase 4 table row unchanged — it accurately describes the original camera bring-up, which *was* complete; the dark-window rework is reflected in the "Next" row and the grow-light/layout updates rather than by rewriting history. Framed the capture architecture as done and the calibration/analysis as upcoming — honest, since the clean pipeline is one day old and multi-day collection has not yet run. No terminology regressions (grow-light hyphenation held).
 
 **Files.** `README.md`.
+
+---
+
+<a id="dl-208"></a>
+### DL-208 — Project close-out: postmortem, curated dataset, v1.0
+
+**Date:** 2026-12-26 · **Status:** Active — documentation, data and analysis (no firmware or hub change).
+
+**Why.** The plant stopped improving during an unattended stretch (Sep 3 – Oct 30), and Temmy chose to end the run and give the plant away rather than nurse it. The repo still described a live, operating system, and the run's data existed only as a 616 MB database on the Pi.
+
+**What the data showed** (export taken 2026-10-30; full write-up in [`docs/postmortem.md`](postmortem.md)):
+- Soil raw ADC ran 1530–1712 from at least Sep 30 to Oct 9, beyond `SOIL_RAW_WET = 1700` (DL-121's "true saturation"). DL-203 had flagged that an 80 % target might overshoot into the mid-80s and judged it harmless; in practice the root zone sat saturated for 10+ days.
+- Air fell to 15–17 °C from Oct 9 to 19, while the soil was still wet.
+- Between Oct 21 and 22 the WROVER rebooted three times (first after 45 days of uptime) and restored maintenance from NVS. Runtime had shown maintenance off for the preceding five days, so the cause is undetermined; DL-113 was meant to make this impossible. Watering stayed paused until the end; soil crossed the 60 % trigger on Oct 26 untouched.
+- The grow-light "flicker" Temmy saw was the five daily dark-capture windows (DL-199/200), not a fault. The photoperiod held 12 h/day. The Shelly plug rebooted about 240 times between Oct 16 and 30, all recovered by the enforcer.
+- Glare-free camera frames show about a 15–20 % dip in green area after late September. Under-light frames show about 70 %, which the glare-free set contradicts, so it's probably an imaging artifact of the uncalibrated metric.
+- Running build hash `6f459c3` confirms DL-203 and DL-204 were flashed.
+
+**Conclusion.** Most likely root-zone stress from saturation plus cold, on top of the late-August drought stress (DL-203). The roots weren't inspected, so this is inferred from telemetry. "Outgrew the pot" isn't supported by the data but isn't ruled out.
+
+**Changes.**
+- `docs/images/`: stripped EXIF (eight iPhone photos carried GPS coordinates), rotated upright, resized; 26.7 MB → 6.1 MB.
+- `data/` plus `data/README.md`: curated hourly and event CSVs and a daily summary, with a data dictionary and coverage caveats. Retention (DL-068) had already pruned sensor rows older than 30 days.
+- `analysis/`: `export_summary.py` (snapshot → summaries), `build_dataset.py` (→ `data/`), `make_figures.py` (→ `docs/images/results/`).
+- `docs/postmortem.md`; README status moved to Concluded with a Results section; CHANGELOG released as 1.0.0.
+- `AGENTS.md`: the operating guide for agent-run work, replacing the copy-paste-commands workflow.
+
+**Lessons carried forward** (if there is a run 2): alert on hours past the wet anchor and cap supplements when saturated; escalate maintenance pauses longer than about 24 h and boots that restore maintenance; roll rows up into an unpruned daily table before retention deletes them; calibrate greenness on the glare-free frames and mount the BH1750 at canopy height; alert on cold air and on the plug's reboot rate; keep a weekly biology log.
+
+**Files.** `docs/postmortem.md`, `data/`, `analysis/`, `docs/images/`, `README.md`, `CHANGELOG.md`, `AGENTS.md`, `docs/ai-use.md`, `.gitignore`, `requirements-dev.txt`.
+
+---
+
 ## Maintaining this log
 
 When a new decision is made:

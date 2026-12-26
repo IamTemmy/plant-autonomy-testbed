@@ -2,11 +2,30 @@
 
 All notable changes to this repository are documented here.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project will adopt [Semantic Versioning](https://semver.org/) once a first version is tagged.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/); 1.0.0 is the close-out of the first run.
 
 This file tracks **repository-level changes** — files, structure, and tooling. The reasoning behind each change lives in [`docs/decision-log.md`](docs/decision-log.md), which is the authoritative engineering record; entries below cite the relevant `DL-NNN` for that rationale.
 
 ## [Unreleased]
+
+## [1.0.0] — 2026-12-26
+
+Close-out release: the first basil run is concluded (DL-208).
+
+### Added
+
+- **`docs/postmortem.md`**: close-out analysis of the 2026 run. Timeline, evidence figures, a root-cause table (most likely saturation plus cold; roots not inspected), corrections to the Oct 30 quick read, and the changes for a second run (DL-208).
+- **`data/`**: curated telemetry dataset (hourly soil, environment, grow-light and controller status; the full actuator and camera-greenness history; a daily summary) with a data dictionary and coverage caveats (DL-208).
+- **`analysis/`**: `export_summary.py` (plant.db snapshot → summaries), `build_dataset.py` (→ `data/`) and `make_figures.py` (→ `docs/images/results/`) (DL-208).
+- **`AGENTS.md`**: operating guide for AI agents working in the repo (conventions, tests, safety rules, the agent-run workflow) (DL-208).
+
+### Changed
+
+- **README** moved to *Concluded · v1.0*, with a Results section linking the postmortem, dataset and analysis. The roadmap was renamed to Future work (DL-208).
+- **`docs/images/`** stripped of EXIF: eight photos carried GPS coordinates. Images rotated upright and resized (26.7 MB → 6.1 MB) (DL-208).
+- `requirements-dev.txt` adds pandas and matplotlib for the analysis scripts; raw `*.db` exports are gitignored (DL-208).
+
+## [0.x] — 2026-05 to 2026-09 (pre-release development)
 
 ### Added
 

@@ -11,5 +11,5 @@
 #               route_message tests can only import listener with it present.
 pytest==9.1.1
 paho-mqtt==2.1.0
-pandas
-matplotlib
+pandas==3.0.5
+matplotlib==3.11.2
