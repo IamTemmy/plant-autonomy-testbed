@@ -41,3 +41,9 @@ secrets.h
 
 # Loose chat-handoff artifacts (not part of the project)
 HANDOFF-*.md
+
+# Raw data exports (too large for git; curated CSVs live in data/)
+*.db
+*.db-wal
+*.db-shm
+plant-export/
