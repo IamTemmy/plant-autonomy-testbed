@@ -58,7 +58,7 @@ Timestamps are UTC (`…Z`). `daily_summary.csv` uses the plant's local day (Ame
 
 **`listener_runs.csv`**: hub listener service runs (start/stop), used to see hub restarts.
 
-**`daily_summary.csv`**: one row per local day, joining the above. `lit_hours` is the sum of hourly `lit_fraction`, so it's approximate. `light_energy_wh` is the day's energy-counter delta. `green_area_{dark,lit}_median` is the daily camera median by frame context.
+**`daily_summary.csv`**: one row per local day, joining the above. `lit_hours` is the sum of hourly `lit_fraction`, so it's approximate. `light_energy_wh` is the day's energy-counter delta. `green_area_{dark,lit}_median` is the daily camera median by frame context. Rows cover the sensor window only (Sep 30 – Oct 30); use `camera_greenness.csv` for the full camera history.
 
 ## Caveats
 
